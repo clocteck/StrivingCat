@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StrivingCat · 小猫控制台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(ellipse at 50% 0%, #e7dcc8 0%, #f4f1ea 60%), #f4f1ea;
+    min-height: 100vh; color: #2b2b2b; padding: 24px 16px 48px;
+    display: flex; justify-content: center; align-items: flex-start;
+  }
+  #panel {
+    width: 100%; max-width: 460px;
+    background: rgba(255,255,255,.9); border: 1px solid #e0d8c9; border-radius: 12px;
+    padding: 18px; box-shadow: 0 6px 24px rgba(80,65,45,.08);
+    backdrop-filter: blur(8px); font-size: 12px;
+  }
+  #panel::-webkit-scrollbar { width: 5px; }
+  #panel::-webkit-scrollbar-thumb { background: #ded4c4; border-radius: 3px; }
+  .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  #panel h2 { font-size: 15px; color: #5a4f42; font-weight: 650; }
+  .ver { color: #a09180; font-size: 11px; text-align: right; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+         background: #7fbf8f; margin-right: 5px; vertical-align: 1px; }
+  .dot.off { background: #d98a8a; }
+  .stat { display: flex; justify-content: space-between; padding: 3px 0; color: #8a7c6b; }
+  .stat b { color: #4a4138; font-weight: 600; }
+  .divider { height: 1px; background: #ece4d6; margin: 12px 0; }
+  .section-title {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: #5a4f42; margin-bottom: 8px; font-weight: 600;
+  }
+  .section-title small { font-weight: 400; color: #a09180; font-size: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .grid.four { grid-template-columns: repeat(4, 1fr); }
+  .grid.six { grid-template-columns: repeat(3, 1fr); }
+  .opt-btn {
+    border: 1px solid #ded4c4; background: #fff; border-radius: 9px;
+    padding: 7px 4px 6px; cursor: pointer; color: #5a4f42;
+    transition: .16s; text-align: center; font: inherit;
+  }
+  .opt-btn:hover { background: #f7f1e7; border-color: #bfae94; }
+  .opt-btn:active { transform: scale(.95); }
+  .opt-btn.active { background: #f0e2cf; border-color: #b99a72; box-shadow: inset 0 0 0 1px #b99a72; font-weight: 600; }
+  .opt-btn .ico { display: block; font-size: 19px; line-height: 22px; }
+  .opt-btn .nm { display: block; font-size: 11px; margin-top: 2px; }
+  .opt-btn.slim { padding: 8px 4px; font-size: 11px; }
+  .opt-btn.wide { grid-column: 1 / -1; padding: 8px; font-size: 11px; }
+  .bar { height: 6px; background: #efe7d9; border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; background: #b99a72; width: 0; transition: width .4s; }
+  label.tog { display: inline-flex; align-items: center; gap: 6px; color: #5a4f42;
+              background: #fff; border: 1px solid #ded4c4; border-radius: 9px;
+              padding: 8px 10px; cursor: pointer; font-size: 11px; }
+  input[type=checkbox] { accent-color: #b99a72; width: 15px; height: 15px; }
+  .save { border: 1px solid #b99a72; background: #f0e2cf; color: #5a4f42;
+          border-radius: 9px; padding: 9px; cursor: pointer; font: inherit; font-weight: 600; }
+  .save:hover { background: #e9d8bf; }
+  .hint { color: #a09180; font-size: 10px; margin-top: 10px; line-height: 1.6; }
+  #msg { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+         background: rgba(255,255,255,.96); border: 1px solid #e0d8c9; color: #5a4f42;
+         padding: 9px 18px; border-radius: 20px; box-shadow: 0 6px 24px rgba(80,65,45,.12);
+         opacity: 0; transition: .25s; pointer-events: none; font-size: 12px; }
+  #msg.show { opacity: 1; }
+  #msg.err { border-color: #d98a8a; color: #b45a5a; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <div class="head">
+    <h2>🐾 小猫控制台</h2>
+    <span class="ver"><span class="dot" id="dot"></span><span id="ver">连接中…</span></span>
+  </div>
+
+  <div class="stat"><span>状态</span><b id="s-state">—</b></div>
+  <div class="stat"><span>场景</span><b id="s-scene">—</b></div>
+  <div class="stat"><span>造型</span><b id="s-look">—</b></div>
+  <div class="stat"><span>位置 X</span><b id="s-x">—</b></div>
+  <div class="stat"><span>倒计时</span><b id="s-timer">—</b></div>
+  <div class="stat"><span>帧率</span><b id="s-fps">—</b></div>
+  <div class="stat"><span>渲染</span><b id="s-render">—</b></div>
+  <div class="bar"><i id="s-bar"></i></div>
+
+  <div class="divider"></div>
+  <div class="section-title"><span>🌍 场景</span><small id="scene-desc">点按钮切换</small></div>
+  <div class="grid" id="scenes">
+    <button class="opt-btn" data-scene="1"><span class="ico">🚶</span><span class="nm">散步</span></button>
+    <button class="opt-btn" data-scene="2"><span class="ico">🎣</span><span class="nm">钓鱼</span></button>
+    <button class="opt-btn" data-scene="3"><span class="ico">🐭</span><span class="nm">捉鼠</span></button>
+    <button class="opt-btn" data-scene="4"><span class="ico">📖</span><span class="nm">奋斗</span></button>
+  </div>
+
+  <div class="divider"></div>
+  <div class="section-title"><span>👕 衣橱</span><small>点一下就换</small></div>
+  <div class="grid six" id="looks">
+    <button class="opt-btn" data-look="1"><span class="ico">🐱</span><span class="nm">原味</span></button>
+    <button class="opt-btn" data-look="2"><span class="ico">🎨</span><span class="nm">艺术家</span></button>
+    <button class="opt-btn" data-look="3"><span class="ico">🕶️</span><span class="nm">酷猫</span></button>
+    <button class="opt-btn" data-look="4"><span class="ico">🔬</span><span class="nm">科学家</span></button>
+    <button class="opt-btn" data-look="5"><span class="ico">🚀</span><span class="nm">宇航员</span></button>
+    <button class="opt-btn" data-look="6"><span class="ico">📚</span><span class="nm">学生猫</span></button>
+  </div>
+
+  <div class="divider"></div>
+  <div class="section-title"><span>🎮 互动</span><small>效果随场景变化</small></div>
+  <div class="grid six">
+    <button class="opt-btn" data-act="interact"><span class="ico">🎮</span><span class="nm">互动</span></button>
+    <button class="opt-btn" data-act="fish"><span class="ico">🐟</span><span class="nm">钓一条鱼</span></button>
+    <button class="opt-btn" data-act="mouse"><span class="ico">🐭</span><span class="nm">放老鼠</span></button>
+    <button class="opt-btn" data-act="cheer"><span class="ico">💪</span><span class="nm">打气</span></button>
+    <button class="opt-btn" data-act="jump"><span class="ico">🦘</span><span class="nm">跳一下</span></button>
+    <button class="opt-btn" data-act="say"><span class="ico">💬</span><span class="nm">说句话</span></button>
+  </div>
+
+  <div class="divider"></div>
+  <div class="section-title"><span>⏱ 专注倒计时</span><small>设备上敲一下切时长 · 连敲两下开始/暂停</small></div>
+  <div class="grid four">
+    <button class="opt-btn slim" data-min="15">15 分</button>
+    <button class="opt-btn slim" data-min="30">30 分</button>
+    <button class="opt-btn slim" data-min="45">45 分</button>
+    <button class="opt-btn slim" data-min="60">60 分</button>
+  </div>
+  <div class="grid six" style="margin-top:6px">
+    <button class="opt-btn" data-act="timer_start"><span class="ico">▶️</span><span class="nm">开始</span></button>
+    <button class="opt-btn" data-act="timer_pause"><span class="ico">⏯️</span><span class="nm">暂停/继续</span></button>
+    <button class="opt-btn" data-act="timer_reset"><span class="ico">🔄</span><span class="nm">重置</span></button>
+  </div>
+
+  <div class="divider"></div>
+  <div class="section-title"><span>⚙️ 偏好设置</span><small id="rev">配置版本 —</small></div>
+  <div class="grid six" style="margin-bottom:8px">
+    <label class="tog"><input type="checkbox" id="cfg-sound"> 音效</label>
+    <label class="tog"><input type="checkbox" id="cfg-auto"> 自动散步</label>
+    <label class="tog"><input type="checkbox" id="cfg-speech"> 气泡台词</label>
+    <label class="tog"><input type="checkbox" id="cfg-knock"> 敲击感应</label>
+  </div>
+  <div class="section-title" style="margin-top:10px"><span>🔨 敲击灵敏度</span><small>轻敲不灵就选「灵敏」</small></div>
+  <div class="grid six" style="margin-bottom:8px">
+    <button class="opt-btn slim" data-sens="1">灵敏</button>
+    <button class="opt-btn slim" data-sens="2">标准</button>
+    <button class="opt-btn slim" data-sens="3">保守</button>
+  </div>
+  <button id="save" class="save" style="width:100%">保存配置到设备</button>
+
+  <div class="hint">小电视与本机在同一 Wi-Fi 时，此页面可直接管理小猫。设备按键与物理敲击依然可用：敲一下按场景动作、连敲两下钓鱼/计时，左右键切场景。两边状态实时同步（每 1.5 秒刷新）。轻敲不灵就切换灵敏度档位；仍无反应可查应用目录下 knock-log.txt；位图或道具未生效可查 bitmap-log.txt。「渲染」一栏显示 位图+精灵猫 / 位图背景 / 精灵猫 / 线条版 四种模式；阶段 3 起四个场景各有预渲染背景（岸边池塘 / 鼠洞 / 课桌台灯）与蝴蝶、蜻蜓、鱼、老鼠、笔等道具精灵，任一贴图失败都会单独回退线条版。</div>
+</div>
+
+<div id="msg"></div>
+
+<script>
+(function () {
+  var token = '', revision = 0, state = {}, busy = false, sensLevel = 1;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function toast(text, isErr) {
+    var m = $('msg');
+    m.textContent = text;
+    m.className = 'show' + (isErr ? ' err' : '');
+    clearTimeout(toast.t);
+    toast.t = setTimeout(function () { m.className = ''; }, 2200);
+  }
+
+  function api(path, options) {
+    return fetch(path, options).then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+        return j;
+      });
+    });
+  }
+
+  function post(suffix, payload) {
+    if (busy) return;
+    busy = true;
+    api(suffix, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (j) {
+      apply(j);
+      toast('已执行');
+    }).catch(function (e) {
+      toast(e.message, true);
+      if (e.message === 'expired') refresh();
+    }).finally(function () { busy = false; });
+  }
+
+  function apply(j) {
+    state = j;
+    token = j.token || token;
+    revision = j.revision != null ? j.revision : revision;
+    render();
+  }
+
+  function render() {
+    $('s-state').textContent = state.state_name || state.state || '—';
+    $('s-scene').textContent = (state.scene || 0) + '/4 ' + (state.scene_name || '—');
+    $('s-look').textContent = (state.look || 0) + '/6 ' + (state.look_name || '—');
+    $('s-x').textContent = state.x != null ? state.x : '—';
+    $('s-fps').textContent = state.fps ? state.fps + ' fps' : '—';
+    $('s-render').textContent = ({ 'bitmap+sprite': '位图+精灵猫', 'bitmap': '位图背景',
+      'sprite': '精灵猫', 'lines': '线条版' })[state.render_mode] || '线条版';
+    var left = state.timer_left || 0;
+    $('s-timer').textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' +
+                               String(left % 60).padStart(2, '0') + ' ' + (state.timer_state_name || '');
+    var total = (state.timer_min || 30) * 60;
+    $('s-bar').style.width = (total ? Math.max(0, Math.min(100, left / total * 100)) : 0) + '%';
+    $('ver').textContent = 'v' + (state.version || '?') + ' · 修订 ' + revision;
+    $('rev').textContent = '配置版本 ' + revision + '（保存时校验，避免互相覆盖）';
+    $('dot').className = 'dot';
+    $('scene-desc').textContent = state.scene_name ? state.scene_name + '模式' : '点按钮切换';
+
+    var sc = state.scene || 0;
+    document.querySelectorAll('#scenes button').forEach(function (b) {
+      b.className = (+b.dataset.scene === sc) ? 'opt-btn active' : 'opt-btn';
+    });
+    var lk = state.look || 0;
+    document.querySelectorAll('#looks button').forEach(function (b) {
+      b.className = (+b.dataset.look === lk) ? 'opt-btn active' : 'opt-btn';
+    });
+    document.querySelectorAll('[data-min]').forEach(function (b) {
+      b.className = (+b.dataset.min === (state.timer_min || 30)) ? 'opt-btn slim active' : 'opt-btn slim';
+    });
+    var c = state.config || {};
+    $('cfg-sound').checked = !!c.sound;
+    $('cfg-auto').checked = !!c.auto_walk;
+    $('cfg-speech').checked = !!c.speech;
+    $('cfg-knock').checked = c.knock !== 0;
+    sensLevel = +(c.knock_level || 1);
+    document.querySelectorAll('[data-sens]').forEach(function (b) {
+      b.className = (+b.dataset.sens === sensLevel) ? 'opt-btn slim active' : 'opt-btn slim';
+    });
+  }
+
+  function refresh() {
+    api('state').then(function (j) {
+      apply(j);
+    }).catch(function () {
+      $('dot').className = 'dot off';
+      $('ver').textContent = '连接失败';
+    });
+  }
+
+  document.querySelectorAll('[data-scene]').forEach(function (b) {
+    b.onclick = function () { post('action', { token: token, action: 'scene', value: +b.dataset.scene }); };
+  });
+  document.querySelectorAll('[data-look]').forEach(function (b) {
+    b.onclick = function () { post('action', { token: token, action: 'look', value: +b.dataset.look }); };
+  });
+  document.querySelectorAll('[data-act]').forEach(function (b) {
+    b.onclick = function () { post('action', { token: token, action: b.dataset.act }); };
+  });
+  document.querySelectorAll('[data-min]').forEach(function (b) {
+    b.onclick = function () { post('action', { token: token, action: 'timer_min', value: +b.dataset.min }); };
+  });
+  document.querySelectorAll('[data-sens]').forEach(function (b) {
+    b.onclick = function () {
+      sensLevel = +b.dataset.sens;
+      document.querySelectorAll('[data-sens]').forEach(function (o) {
+        o.className = (o === b) ? 'opt-btn slim active' : 'opt-btn slim';
+      });
+      $('save').click();   // 选档即保存并生效，无需再点一次保存
+    };
+  });
+  $('save').onclick = function () {
+    var cfg = {
+      scene: state.scene || 1,
+      look: state.look || 1,
+      timer_min: state.timer_min || 30,
+      sound: $('cfg-sound').checked ? 1 : 0,
+      auto_walk: $('cfg-auto').checked ? 1 : 0,
+      speech: $('cfg-speech').checked ? 1 : 0,
+      knock: $('cfg-knock').checked ? 1 : 0,
+      knock_level: sensLevel
+    };
+    if (busy) return;
+    busy = true;
+    api('settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: token, revision: revision, config: cfg })
+    }).then(function (j) { apply(j); toast('配置已保存到设备'); })
+      .catch(function (e) {
+        toast(e.message, true);
+        if (e.message === 'conflict') refresh();
+      }).finally(function () { busy = false; });
+  };
+
+  refresh();
+  setInterval(refresh, 1500);
+})();
+</script>
+</body>
+</html>
