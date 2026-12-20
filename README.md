@@ -8,11 +8,9 @@
 
 | 🚶 散步 | 🎣 钓鱼 |
 | --- | --- |
-| <img src="preview/scene1.png" width="280" alt="散步场景"> | <img src="preview/scene2.png" width="280" alt="钓鱼场景"> |
 | 🐭 捉老鼠 | 📖 奋斗专注 |
-| <img src="preview/scene3.png" width="280" alt="捉老鼠场景"> | <img src="preview/scene4.png" width="280" alt="奋斗场景"> |
 
-6 套造型与道具精灵：<img src="preview/outfits_sheet.png" width="420" alt="造型拼图"> <img src="preview/props_sheet.png" width="180" alt="道具拼图">
+6 套造型与道具精灵
 
 ## 功能
 
